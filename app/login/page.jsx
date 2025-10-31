@@ -13,14 +13,20 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { z } from "zod";
 import { handleLogin } from "../actions";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+import { useAuth } from "@/context/AuthContext";
 
-// Login schema - only email and password
 const loginSchema = z.object({
   email: z.string().email("Invalid email").min(1, "Email is required"),
   password: z.string().min(1, "Password is required"),
 });
 
 const Login = () => {
+  const router = useRouter();
+  const [serverError, setServerError] = useState("");
+  const { setUser } = useAuth();
+
   const form = useForm({
     resolver: zodResolver(loginSchema),
     defaultValues: {
@@ -33,8 +39,16 @@ const Login = () => {
   const { isSubmitting } = form.formState;
 
   async function onSubmit(data) {
-    // console.log("Login data:", data);
-    await handleLogin(data);
+    setServerError("");
+    const result = await handleLogin(data);
+
+    if (result.status === "success") {
+      // Redirect to dashboard or home page
+      setUser(result.user);
+      router.push("/dashboard");
+    } else {
+      setServerError(result.message);
+    }
   }
 
   return (
@@ -49,6 +63,13 @@ const Login = () => {
             Sign in to your account to continue
           </p>
         </div>
+
+        {/* Server error message */}
+        {serverError && (
+          <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg">
+            <p className="text-red-600 text-sm font-medium">{serverError}</p>
+          </div>
+        )}
 
         <Form {...form}>
           <form
@@ -101,16 +122,6 @@ const Login = () => {
               )}
             />
 
-            {/* Forgot password link */}
-            <div className="text-right -mt-2">
-              <a
-                href="/forgot-password"
-                className="text-sm text-green-600 hover:text-green-700 font-medium transition-colors duration-200 hover:underline"
-              >
-                Forgot your password?
-              </a>
-            </div>
-
             <Button
               type="submit"
               disabled={isSubmitting}
@@ -131,7 +142,7 @@ const Login = () => {
         {/* Sign up link */}
         <div className="mt-8 text-center pt-6 border-t border-gray-200/60">
           <p className="text-gray-600">
-            Don't have an account?{" "}
+            Don&apos;t have an account?
             <a
               href="/signup"
               className="text-green-600 hover:text-green-700 font-semibold transition-colors duration-200 hover:underline"
