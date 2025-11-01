@@ -1,11 +1,24 @@
 "use client";
 import Link from "next/link";
 import { useState } from "react";
+import { useAuth } from "@/context/AuthContext";
+import { Button } from "../ui/button";
+import { handleLogout } from "@/app/actions";
+import { useRouter } from "next/compat/router";
 
 const Navbar = () => {
+  const router = useRouter();
   const [menuOpen, setMenuOpen] = useState(false);
+  const { user, loading, setUser } = useAuth();
 
   const toggleMenu = () => setMenuOpen(!menuOpen);
+
+  if (loading) return <div>Loading...</div>;
+
+  const handleLogoutClick = async () => {
+    setUser(null);
+    await handleLogout();
+  };
 
   return (
     <div className="w-full border-b border-gray-200">
@@ -20,11 +33,18 @@ const Navbar = () => {
           <li>Speech to Text</li>
         </ul>
 
-        <Link href="/login">
-          <button className="bg-primary text-white px-4 py-2 rounded hover:bg-primary/80 cursor-pointer">
-            Login
-          </button>
-        </Link>
+        {user ? (
+          <>
+            <p>Hello {user.name}</p>
+            <Button onClick={handleLogoutClick}>Logout</Button>
+          </>
+        ) : (
+          <Link href="/login">
+            <button className="bg-primary text-white px-4 py-2 rounded hover:bg-primary/80 cursor-pointer">
+              Login
+            </button>
+          </Link>
+        )}
       </nav>
 
       {/* mobile */}
